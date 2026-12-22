@@ -177,7 +177,7 @@ def test_demo_page_serves_market_data_ui_shell(tmp_path: Path) -> None:
     assert "/demo/run" in script.text
     assert "Which market-data rows can you trust?" in response.text
     # The link preview that LinkedIn and other sites show is served next to the page.
-    preview_url = "https://tickerflow.lucaslebihan.dev/demo-assets/preview.png"
+    preview_url = "https://tickerflow.lucaslebihan.dev/demo-assets/preview.png?v=petrol"
     assert f'property="og:image" content="{preview_url}"' in response.text
     preview = asyncio.run(_get(create_app(data_root=tmp_path), "/demo-assets/preview.png"))
     assert preview.status_code == 200
