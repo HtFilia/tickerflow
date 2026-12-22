@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import re
 from pathlib import Path
 
 import httpx
@@ -241,3 +243,15 @@ def test_demo_seed_endpoint_populates_catalog_and_quality_summary(tmp_path: Path
     assert datasets_response.json() == {"datasets": ["ohlcv"]}
     assert symbols_response.json() == {"dataset": "ohlcv", "symbols": ["AAPL", "MSFT"]}
     assert bars_response.json()["metadata"]["row_count"] == 3
+
+
+def test_demo_page_never_pairs_with_a_cached_older_script(tmp_path: Path) -> None:
+    app = create_app(data_root=tmp_path)
+    page = asyncio.run(_get(app, "/demo"))
+    assert page.headers["cache-control"] == "no-cache"
+    urls = re.findall(r'(?:src|href)="(/demo-assets/[^"]+\.(?:js|css)[^"]*)"', page.text)
+    assert len(urls) == 3
+    for url in urls:
+        asset = asyncio.run(_get(app, url))
+        assert asset.status_code == 200
+        assert url.endswith("?v=" + hashlib.sha256(asset.content).hexdigest()[:12])

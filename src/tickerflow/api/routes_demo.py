@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -30,7 +32,11 @@ def build_demo_router(demo_service: DemoService) -> APIRouter:
     def asset(name: str) -> FileResponse:
         if name not in _ASSETS:
             raise HTTPException(status_code=404, detail="Asset not found")
-        return FileResponse(_STATIC / name, media_type=_ASSETS[name])
+        return FileResponse(
+            _STATIC / name,
+            media_type=_ASSETS[name],
+            headers={"Cache-Control": "public, max-age=3600"},
+        )
 
     @router.get("/demo/cases")
     def cases() -> list[dict[str, object]]:
@@ -42,7 +48,7 @@ def build_demo_router(demo_service: DemoService) -> APIRouter:
 
     @router.get("/demo", response_class=HTMLResponse, include_in_schema=False)
     def get_demo() -> HTMLResponse:
-        return HTMLResponse(_render_demo_page())
+        return HTMLResponse(_render_demo_page(), headers={"Cache-Control": "no-cache"})
 
     @router.post("/demo/seed", response_model=DemoSeedResponse)
     def seed_demo() -> DemoSeedResponse:
@@ -62,5 +68,15 @@ def build_demo_router(demo_service: DemoService) -> APIRouter:
     return router
 
 
+def _versioned(page: str) -> str:
+    """Tie each script and stylesheet to its content, so that a browser never runs an old one."""
+
+    def tag(match: re.Match[str]) -> str:
+        digest = hashlib.sha256((_STATIC / match[1]).read_bytes()).hexdigest()[:12]
+        return f'"/demo-assets/{match[1]}?v={digest}"'
+
+    return re.sub(r'"/demo-assets/([\w-]+\.(?:css|js))"', tag, page)
+
+
 def _render_demo_page() -> str:
-    return (_STATIC / "demo.html").read_text()
+    return _versioned((_STATIC / "demo.html").read_text())
