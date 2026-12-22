@@ -26,10 +26,14 @@ CaseId = Literal["duplicates", "ranges", "timestamps", "boundaries"]
 Scalar = str | float | int | None
 _FIXTURES = Path(__file__).parents[1] / "demo" / "fixtures"
 CASE_DESCRIPTIONS = {
-    "duplicates": "Find a duplicate pair; both rows are quarantined, not silently merged.",
-    "ranges": "Investigate impossible OHLC ranges, NaN and Infinity.",
-    "timestamps": "Investigate source-order timestamps, malformed dates and negative volume.",
-    "boundaries": "Trace observations exactly on hourly and daily half-open boundaries.",
+    "duplicates": "Two rows share the same time and symbol. Nothing says which one is right, "
+    "so both are set aside.",
+    "ranges": "Some prices cannot exist: an open above the high, a low above the high, "
+    "a close that is not a number.",
+    "timestamps": "One row goes back in time, one has a date that cannot be read, "
+    "one has a negative volume.",
+    "boundaries": "Every row is valid, but some fall a microsecond before the hour: "
+    "they belong to the bar that is closing.",
 }
 
 

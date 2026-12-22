@@ -190,6 +190,12 @@ canonical result reproducibility, not byte-identical Parquet files. No upload or
 arbitrary SQL endpoint is exposed. The production wheel includes fixtures/assets.
 Set `DEMO_BUILD_REVISION` to the actual build SHA or accept the honest `unknown`.
 
+The page asks which rows can be trusted. It marks the values that break a rule in
+the original file, says why each row is set aside, then shows the rows behind each
+bar, including the ones a bar has lost. The bar, title band, colours and fonts come
+from the portfolio's brand kit: `brand.css` and the `.woff2` files in `api/static/`
+are copies, written by `scripts/sync-brand-kit.mjs` in the portfolio's repository.
+
 Run browser checks with `node tests/browser/demo.cjs`, Playwright available and
 `TICKERFLOW_DEMO_URL` pointing at a local server. Hand-checked case expectations
 live in `tests/fixtures/demo_expected.json`.

@@ -1,23 +1,65 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TickerFlow — market-data investigation</title>
-<meta name="description" content="Investigate a suspicious synthetic OHLCV CSV: each validation decision, row by row, through Parquet storage to hourly and daily bars.">
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TickerFlow Demo — which market-data rows can you trust?</title>
+<meta name="description" content="A small price file with planted errors: see which rows are set aside and why, then follow the good ones into hourly and daily bars.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://tickerflow.lucaslebihan.dev/demo">
 <meta property="og:title" content="TickerFlow — live demo">
-<meta property="og:description" content="Investigate a suspicious synthetic OHLCV CSV: each validation decision, row by row, through Parquet storage to hourly and daily bars.">
+<meta property="og:description" content="A small price file with planted errors: see which rows are set aside and why, then follow the good ones into hourly and daily bars.">
 <meta property="og:image" content="https://tickerflow.lucaslebihan.dev/demo-assets/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="TickerFlow live demo: title, what it does, and a screenshot of the demo.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#003e41">
 <link rel="icon" href="/demo-assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/demo-assets/brand.css">
 <link rel="stylesheet" href="/demo-assets/demo.css"></head>
-<body><div class="author-bar"><a class="author" href="https://lucaslebihan.dev/en/?ref=tickerflow">Lucas Lebihan <span>· Quantitative Engineer / Quant Developer</span></a><nav aria-label="Author"><a href="https://lucaslebihan.dev/en/?ref=tickerflow">Portfolio</a><a href="https://lucaslebihan.dev/cv-en.pdf">Résumé</a><a href="mailto:contact@lucaslebihan.dev?subject=TickerFlow%20demo">Contact</a></nav></div>
-<main class="shell" id="demo-app">
-<header class="topbar"><div><div class="panel-label">Synthetic unadjusted OHLCV · batch investigation</div><h1>TickerFlow</h1></div><nav aria-label="Project navigation"><a href="#evidence">Evidence</a> · <a href="https://github.com/HtFilia/tickerflow">Source</a> · <a href="/docs">API</a></nav></header>
-<h2 class="question">Which market-data rows can you trust?</h2><p class="subtitle">Investigate a suspicious CSV, inspect each validation decision, and follow accepted observations into usable time bars.</p>
-<section class="panel case-controls" aria-label="Case controls"><label>Investigation case<select id="case"><option value="duplicates">Duplicate keys</option><option value="ranges">Impossible OHLC / NaN / Infinity</option><option value="timestamps">Timestamp and volume problems</option><option value="boundaries">Exact bar boundaries</option></select></label><button id="run" class="button" type="button">Run validation</button><p id="caseDescription"></p><div id="status" role="status" aria-live="polite">Preparing a bounded fixture…</div></section>
-<section class="grid metrics" aria-label="Run reconciliation"><div class="panel metric"><strong id="inputCount">—</strong><span>Input rows · same case</span></div><div class="panel metric"><strong id="acceptedCount">—</strong><span>Accepted</span></div><div class="panel metric"><strong id="quarantinedCount">—</strong><span>Quarantined · unique rows</span></div><div class="panel metric"><strong id="queryCount">—</strong><span>Selected query rows</span></div></section>
-<section class="grid main investigation"><section class="panel"><h2>1. Inspect validation decisions</h2><p>Choose a rule to reveal its affected rows. A row can break several rules; it is quarantined once. Duplicate pairs are both quarantined.</p><div id="issues" class="issue-buttons"></div><label>Rows to show<select id="rowFilter"><option value="all">All input rows</option><option value="quarantined">Quarantined rows</option><option value="accepted">Accepted rows</option></select></label><div class="table-wrap" tabindex="0" role="region" aria-label="Input row decisions"><table><thead><tr><th>Row</th><th>Symbol</th><th>Original timestamp</th><th>Decision</th><th>Inspect</th></tr></thead><tbody id="inputRows"></tbody></table></div></section>
-<aside class="panel"><h2>Why this row?</h2><p id="selectedReason">Select a row to inspect the original and normalized fields.</p><div class="table-wrap" tabindex="0" role="region" aria-label="Original and normalized row"><table><thead><tr><th>Field</th><th>Original CSV</th><th>Normalized</th></tr></thead><tbody id="rowDetails"></tbody></table></div></aside></section>
-<section class="panel explorer"><h2>2. Query accepted data</h2><p>All accepted observations make a temporary Parquet round trip and are queried with DuckDB. The run is cleaned up after the request; shared demo storage is untouched.</p><div class="filters"><label>Symbol<select id="symbol"><option>AAPL</option><option>MSFT</option></select></label><label>Bar interval<select id="interval"><option value="1h">Hourly</option><option value="1d">Daily</option></select></label><label>Start included (UTC ISO)<input id="start" value="2024-01-02T00:00:00Z"></label><label>End excluded (UTC ISO)<input id="end" value="2024-01-04T00:00:00Z"></label><button id="query" class="button" type="button">Apply query</button></div>
-<p id="queryError" role="status"></p><div class="table-wrap" tabindex="0" role="region" aria-label="Accepted OHLCV query"><table><thead><tr><th>Row</th><th>UTC timestamp</th><th>Symbol</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody id="queryRows"></tbody></table></div><p id="storageSummary"></p></section>
-<section class="grid main"><section class="panel"><h2>3. Trace rows into bars</h2><p>Widths and labels show volume in synthetic units. Close prices have a separate label. Select a bar to inspect the actual contributing rows.</p><div id="bars" class="bars"></div></section><aside class="panel"><h2>Selected bar</h2><p id="barDetails"></p><div id="contributors"></div><p class="footnote">UTC intervals are half-open: start included, end excluded. Bars only aggregate observations in your selected query; no gap filling or corporate-action adjustments.</p></aside></section>
-<section id="evidence" class="panel evidence"><h2>4. Reproduce the investigation</h2><div class="actions"><button id="downloadReport" class="button" type="button" disabled>Download run and report JSON</button><button id="downloadCsv" class="button secondary" type="button" disabled>Download accepted query CSV</button><button id="repeat" class="button secondary" type="button">Repeat this case</button></div><p id="identity"></p><p id="repeatStatus" role="status"></p><p>Price units: synthetic currency units. Volume: synthetic units. Timestamp precision: UTC microseconds. Symbols: uppercase. Data: unadjusted OHLCV, not trade ticks or order-book snapshots. No repairs or silent drops.</p><p><a href="https://github.com/HtFilia/tickerflow/blob/main/src/tickerflow/validation/checks.py">Validation rules</a> · <a href="https://github.com/HtFilia/tickerflow/blob/main/tests/unit/test_ohlcv_ingestion_validation.py">Quality regressions</a> · <a href="https://github.com/HtFilia/tickerflow/blob/main/tests/unit/test_time_bars.py">Bar arithmetic tests</a></p></section>
-</main><script src="/demo-assets/demo.js" defer></script></body></html>
+<body data-state="loading">
+<header class="brand-bar inverse"><div class="brand-container">
+<a class="brand-author" href="https://lucaslebihan.dev/en/?ref=tickerflow"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8.5 8.5v13.5h6.5M18 8.5v13.5h6.5"/></svg></span><span class="brand-author-name">Lucas Lebihan</span></a>
+<span class="brand-product">TickerFlow</span>
+<nav class="brand-links" aria-label="Author"><a class="brand-link" href="https://lucaslebihan.dev/en/?ref=tickerflow">Portfolio</a><a class="brand-link" href="mailto:contact@lucaslebihan.dev?subject=TickerFlow%20demo">Contact</a><a class="brand-resume" href="https://lucaslebihan.dev/cv-en.pdf">Résumé</a></nav>
+</div></header>
+<section class="brand-band inverse"><div class="brand-container">
+<h1>Which market-data rows can you trust?</h1>
+<p>A small price file with planted errors goes through validation, storage and aggregation. See which rows are set aside and why, then follow the good ones into price bars.</p>
+</div></section>
+<main class="brand-container" id="demo-app">
+<p id="status" class="visually-hidden" role="status" aria-live="polite">Checking the file…</p>
+<section class="block" aria-labelledby="case-title"><h2 id="case-title">Pick a file</h2>
+<div class="presets" role="group" aria-label="Files with planted errors">
+<button type="button" data-case="duplicates">Duplicate rows</button><button type="button" data-case="ranges">Impossible prices</button><button type="button" data-case="timestamps">Wrong times and volumes</button><button type="button" data-case="boundaries">Rows on the hour</button></div>
+<p id="caseDescription" class="lead"></p>
+<ol class="flow" aria-label="What happens to the rows">
+<li><strong id="inputCount">—</strong><span>rows read</span></li>
+<li class="aside"><strong id="quarantinedCount">—</strong><span>set aside</span></li>
+<li><strong id="acceptedCount">—</strong><span>stored</span></li>
+<li><strong id="queryCount">—</strong><span id="queryLabel">in your selection</span></li>
+<li><strong id="barCount">—</strong><span id="barLabel">bars</span></li></ol>
+<p id="runError" class="error" role="status"></p></section>
+<section class="block" aria-labelledby="rows-title"><h2 id="rows-title">Check each row</h2>
+<p>Select a row to see the decision. The values that break a rule are marked. Nothing is corrected or dropped in silence.</p>
+<div class="split"><div class="table-wrap" tabindex="0" role="region" aria-label="Rows of the file"><table class="rows"><thead><tr><th scope="col">Row</th><th scope="col">Decision</th><th scope="col">Time in the file</th><th scope="col">Symbol</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th><th scope="col">Volume</th></tr></thead><tbody id="inputRows"></tbody></table></div>
+<aside class="detail" aria-live="polite" aria-labelledby="reason-title"><h3 id="reason-title">Decision</h3><div id="selectedReason"></div>
+<table class="fields"><thead><tr><th scope="col">Field</th><th scope="col">In the file</th><th scope="col">Read as</th></tr></thead><tbody id="rowDetails"></tbody></table></aside></div></section>
+<section class="block" aria-labelledby="bars-title"><h2 id="bars-title">Follow the rows into bars</h2>
+<p>The stored rows are grouped by hour or by day. Select a bar to see the rows behind it.</p>
+<div class="filters">
+<fieldset><legend>Symbol</legend><label><input type="radio" name="symbol" value="AAPL" checked>AAPL</label><label><input type="radio" name="symbol" value="MSFT">MSFT</label></fieldset>
+<fieldset><legend>One bar per</legend><label><input type="radio" name="interval" value="1h" checked>Hour</label><label><input type="radio" name="interval" value="1d">Day</label></fieldset>
+<label>From (UTC, included)<input id="start" type="datetime-local" value="2024-01-02T00:00"></label>
+<label>To (UTC, excluded)<input id="end" type="datetime-local" value="2024-01-04T00:00"></label></div>
+<p id="queryError" class="error" role="status"></p>
+<div class="split"><figure><svg id="bars" role="group" aria-label="Price bars and volume"></svg><figcaption>Each candle runs from the low to the high; its body joins the open and the close. An hour or a day without stored rows has no bar: no value is made up.</figcaption></figure>
+<aside class="detail" aria-live="polite" aria-labelledby="bar-title"><h3 id="bar-title">Selected bar</h3><p id="barDetails"></p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Rows behind the bar"><table class="contributors"><thead><tr><th scope="col">Row</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th><th scope="col">Volume</th></tr></thead><tbody id="contributors"></tbody></table></div></aside></div></section>
+<section id="evidence" class="block" aria-labelledby="evidence-title"><h2 id="evidence-title">How it is checked</h2>
+<ul><li>Each rule has its own tests, with files built to break it: <a href="https://github.com/HtFilia/tickerflow/blob/main/tests/unit/test_ohlcv_ingestion_validation.py">validation tests</a>, <a href="https://github.com/HtFilia/tickerflow/blob/main/src/tickerflow/validation/checks.py">the rules</a>.</li>
+<li>Bars are compared with values worked out by hand: <a href="https://github.com/HtFilia/tickerflow/blob/main/tests/unit/test_time_bars.py">bar tests</a>.</li>
+<li>The same file and the same selection always give the same result: <button id="repeat" class="as-link" type="button">run it again and compare</button>. <span id="repeatStatus" role="status"></span></li></ul>
+<p class="actions"><button id="downloadReport" class="brand-button" type="button" disabled>Download the report (JSON)</button><button id="downloadCsv" class="brand-button" type="button" disabled>Download the selected rows (CSV)</button><a class="brand-link" href="https://github.com/HtFilia/tickerflow">Source code</a><a class="brand-link" href="/docs">API</a></p>
+<details><summary>Storage and identity of this run</summary><p id="storageSummary"></p><dl id="identity" class="identity"></dl></details>
+<p class="hint">The data is made up. Prices are not adjusted for dividends or splits.</p></section>
+</main>
+<footer class="brand-footer inverse"><div class="brand-container"><div><strong>Lucas Lebihan</strong><p>Quantitative Engineer / Quant Developer</p></div>
+<div class="brand-footer-actions"><a class="brand-link" href="https://lucaslebihan.dev/en/?ref=tickerflow#projects">Other projects</a><a class="brand-link" href="https://lucaslebihan.dev/cv-en.pdf">Résumé</a><a class="brand-button primary" href="mailto:contact@lucaslebihan.dev?subject=TickerFlow%20demo">Contact me</a></div></div></footer>
+<script src="/demo-assets/demo.js" defer></script></body></html>

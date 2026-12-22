@@ -175,7 +175,7 @@ def test_demo_page_serves_market_data_ui_shell(tmp_path: Path) -> None:
     script = asyncio.run(_get(create_app(data_root=tmp_path), "/demo-assets/demo.js"))
     assert script.status_code == 200
     assert "/demo/run" in script.text
-    assert "Inspect validation decisions" in response.text
+    assert "Which market-data rows can you trust?" in response.text
     # The link preview that LinkedIn and other sites show is served next to the page.
     preview_url = "https://tickerflow.lucaslebihan.dev/demo-assets/preview.png"
     assert f'property="og:image" content="{preview_url}"' in response.text
@@ -192,6 +192,15 @@ def test_demo_names_its_author_and_carries_the_portfolio_favicon(tmp_path: Path)
     assert 'href="https://lucaslebihan.dev/cv-en.pdf"' in page
     assert 'href="mailto:contact@lucaslebihan.dev?subject=TickerFlow%20demo"' in page
     assert 'rel="icon" href="/demo-assets/favicon.svg"' in page
+    for name, media_type in {
+        "brand.css": "text/css",
+        "libre-franklin.woff2": "font/woff2",
+        "newsreader-display.woff2": "font/woff2",
+        "franklin-figures.woff2": "font/woff2",
+    }.items():
+        asset = asyncio.run(_get(app, f"/demo-assets/{name}"))
+        assert asset.status_code == 200
+        assert asset.headers["content-type"].startswith(media_type)
     favicon = asyncio.run(_get(app, "/demo-assets/favicon.svg"))
     assert favicon.status_code == 200
     assert favicon.headers["content-type"].startswith("image/svg+xml")

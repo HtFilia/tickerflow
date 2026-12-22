@@ -1,0 +1,565 @@
+/*
+ * Copied from the portfolio's repository (brand/kit, scripts/sync-brand-kit.mjs): change it there, then
+ * copy it again. Fonts are under the SIL Open Font License 1.1, in the two *-OFL.txt files beside it.
+ */
+@font-face {
+  font-family: "Libre Franklin Variable";
+  src: url("./libre-franklin.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 100 900;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * The two font files built for this site (src/assets/fonts/README.md), then local fallbacks shaped
+ * like the web fonts, so that text wraps the same way before and after they arrive and nothing below
+ * it moves (CLS, tests/e2e/perf.spec.ts).
+ *
+ * Each fallback family wraps one local font. For the titles: Georgia (Apple, Windows), Times New Roman
+ * and its metric twins Liberation Serif and Tinos, Noto Serif (Android), DejaVu Serif (Linux), in bold,
+ * since titles have one weight. For the text: Arial and its twins Liberation Sans and Arimo (Apple,
+ * Windows, Linux), Roboto (Android), DejaVu Sans (Linux). size-adjust is the ratio of summed widths,
+ * web font against local font, on the site's own text: its 92 headings at weight 600, and its 584 runs
+ * of body text at 400 and 600, measured in Chromium on 2026-12-22. The vertical overrides carry the web
+ * font's metrics (Newsreader: ascent 0.735 em, descent 0.265 em; Libre Franklin: 0.966 em and 0.246 em;
+ * no line gap) divided by size-adjust, which scales them again.
+ */
+@font-face {
+  font-family: "Newsreader Display";
+  src: url("./newsreader-display.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 500 700;
+  unicode-range:
+    U+0020-007E, U+00A0, U+00AB, U+00B7, U+00BB, U+00C0-00FF, U+0152-0153, U+2013-2014, U+2018-2019,
+    U+201C-201D, U+2026, U+20AC, U+2212;
+}
+/* Digits only: every other character comes from the next family in --font-label. Kept as a file, since
+   the CSP refuses the data: address Vite would give one this small. */
+@font-face {
+  font-family: "Franklin Figures";
+  src: url("./franklin-figures.woff2?no-inline") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400 700;
+  unicode-range: U+0030-0039;
+}
+@font-face {
+  font-family: "Newsreader Georgia";
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  font-weight: 100 900;
+  size-adjust: 86.86%;
+  ascent-override: 84.62%;
+  descent-override: 30.51%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Newsreader Times";
+  src:
+    local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"),
+    local("LiberationSerif-Bold"), local("Tinos Bold"), local("Tinos-Bold");
+  font-weight: 100 900;
+  size-adjust: 103.55%;
+  ascent-override: 70.98%;
+  descent-override: 25.59%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Newsreader Noto";
+  src: local("Noto Serif Bold"), local("NotoSerif-Bold");
+  font-weight: 100 900;
+  size-adjust: 90.39%;
+  ascent-override: 81.32%;
+  descent-override: 29.32%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Newsreader DejaVu";
+  src: local("DejaVu Serif Bold"), local("DejaVuSerif-Bold");
+  font-weight: 100 900;
+  size-adjust: 79.37%;
+  ascent-override: 92.6%;
+  descent-override: 33.39%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Libre Franklin Arial";
+  src:
+    local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"),
+    local("Arimo");
+  font-weight: 100 500;
+  size-adjust: 103.42%;
+  ascent-override: 93.41%;
+  descent-override: 23.79%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Libre Franklin Arial";
+  src:
+    local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  font-weight: 600 900;
+  size-adjust: 98.34%;
+  ascent-override: 98.23%;
+  descent-override: 25.01%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Libre Franklin Roboto";
+  src: local("Roboto"), local("Roboto-Regular");
+  font-weight: 100 500;
+  size-adjust: 104.02%;
+  ascent-override: 92.87%;
+  descent-override: 23.65%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Libre Franklin Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold");
+  font-weight: 600 900;
+  size-adjust: 104.93%;
+  ascent-override: 92.07%;
+  descent-override: 23.45%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Libre Franklin DejaVu";
+  src: local("DejaVu Sans"), local("DejaVuSans");
+  font-weight: 100 500;
+  size-adjust: 90.96%;
+  ascent-override: 106.2%;
+  descent-override: 27.04%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Libre Franklin DejaVu";
+  src: local("DejaVu Sans Bold"), local("DejaVuSans-Bold");
+  font-weight: 600 900;
+  size-adjust: 82.27%;
+  ascent-override: 117.42%;
+  descent-override: 29.9%;
+  line-gap-override: 0%;
+}
+
+/*
+ * Design tokens: the only file allowed to contain literal colours.
+ * Hex values mirror brand/identity.json (tests/tokens.test.mjs keeps them in sync and checks
+ * every contrast pair). One theme: petrol, apricot and orange, about 60/30/10. The orange (--action)
+ * is kept for the main action of a page and for the moments a figure points at.
+ */
+:root {
+  color-scheme: light;
+
+  --font-sans:
+    "Libre Franklin Variable", "Libre Franklin Arial", "Libre Franklin Roboto",
+    "Libre Franklin DejaVu", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  /* Labels, readouts and columns of numbers: the text face with digits of one width. */
+  --font-label: "Franklin Figures", var(--font-sans);
+  --font-serif:
+    "Newsreader Display", "Newsreader Georgia", "Newsreader Times", "Newsreader Noto",
+    "Newsreader DejaVu", Georgia, "Times New Roman", serif;
+
+  /* Nine-step fluid type scale; nothing renders below 12px. */
+  --step--2: 0.75rem;
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.125rem;
+  --step-2: clamp(1.25rem, 1.15rem + 0.5vw, 1.55rem);
+  --step-3: clamp(1.6rem, 1.3rem + 1.25vw, 2.35rem);
+  --step-4: clamp(2rem, 1.45rem + 2.75vw, 3.5rem);
+  --step-5: clamp(2.4rem, 1.7rem + 3.4vw, 4.5rem);
+  --step-6: clamp(2.8rem, 1.9rem + 4vw, 5.5rem);
+
+  --tracking-display: -0.02em;
+  --tracking-title: -0.01em;
+  --radius-control: 3px;
+  /* The quick-action bar fixed to the bottom of narrow screens (Header.astro). */
+  --action-bar-height: 3.5rem;
+
+  --paper: #f1dac1;
+  --surface: #e5c8a8;
+  --raised: #f8e9d7;
+  --line: #b9976f;
+  --strong-line: #547471;
+  --ink: #003e41;
+  --muted: #225c60;
+  --accent: #0b585c;
+  --accent-strong: #003e41;
+  --accent-soft: #e5c8a8;
+  --on-accent: #f8e9d7;
+  --ochre: #8a3a0c;
+  --action: #f68749;
+  --on-action: #003e41;
+  --chart-slate: #1c6a94;
+  --chart-ochre: #b04a12;
+  --chart-brick: #8f2440;
+  --chart-reference: #7a7261;
+  --chart-highlight: var(--accent);
+  --chart-ink: var(--ink);
+  --grid: color-mix(in srgb, var(--accent) 7%, transparent);
+  --header: var(--paper);
+}
+
+/*
+ * The dark petrol bands (header, hero, contact, footer): the same token names with the values that
+ * read on petrol, so whatever a band contains needs no colour of its own. A figure enlarged from a
+ * band keeps its colours in the dialog. Printed pages stay dark on white.
+ */
+@media screen {
+  :is(.inverse, .zoom-dialog:has(.inverse)) {
+    color-scheme: dark;
+    --paper: #003e41;
+    --surface: #0f4c50;
+    --raised: #205b5e;
+    --line: #3f787b;
+    --strong-line: #7bbbbe;
+    --ink: #ffffff;
+    --muted: #d0e2e3;
+    --accent: #f1dac1;
+    --accent-strong: #ffffff;
+    --accent-soft: #205b5e;
+    --on-accent: #003e41;
+    --ochre: #f1dac1;
+    --action: #f68749;
+    --on-action: #003e41;
+    --chart-slate: #7bbbbe;
+    --chart-ochre: #f68749;
+    --chart-brick: #ff9f8c;
+    --chart-reference: #8fb3b5;
+    --chart-highlight: var(--accent);
+    --chart-ink: var(--ink);
+    --grid: color-mix(in srgb, var(--accent) 7%, transparent);
+    --header: var(--paper);
+  }
+  .inverse {
+    color: var(--ink);
+    background: var(--paper);
+  }
+}
+
+/*
+ * Motion tokens: the only file allowed to contain durations and easing curves.
+ * Text, titles, navigation and layout never animate; figures draw their own data, and interface
+ * states (hover, focus, menus) change quickly. Under reduced motion every duration drops to 0.
+ */
+:root {
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-instant: 120ms;
+  --duration-quick: 200ms;
+  --duration-enter: 320ms;
+}
+
+@view-transition {
+  navigation: auto;
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+::view-transition-old(root) {
+  animation: var(--duration-instant) var(--ease-standard) both page-fade-out;
+}
+::view-transition-new(root) {
+  animation: var(--duration-quick) var(--ease-standard) 40ms both page-fade-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0s;
+    --duration-quick: 0s;
+    --duration-enter: 0s;
+  }
+  @view-transition {
+    navigation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  /* Safety net for anything that bypasses the tokens. */
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+
+/*
+ * What the demos share beyond the tokens: page ground, titles, the bar that names the author, the
+ * title band, buttons and the footer. Class names start with "brand-" so they never meet a demo's own.
+ * Colours come from the tokens above only.
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+:root {
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+body {
+  min-width: 320px;
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: var(--tracking-title);
+  text-wrap: balance;
+}
+::selection {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.brand-container {
+  width: min(1240px, calc(100% - 64px));
+  margin-inline: auto;
+}
+
+/* The author first, then the project: the same bar on every site. */
+.brand-bar {
+  border-bottom: 1px solid var(--line);
+}
+.brand-bar .brand-container {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  min-height: 66px;
+}
+.brand-author {
+  display: inline-flex;
+  gap: 0.65rem;
+  align-items: center;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand-mark {
+  display: grid;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+}
+.brand-mark svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+.brand-product {
+  /* Newsreader sits high on its line: the extra space on top brings it to the name's baseline. */
+  padding: 0.22rem 0 0 0.85rem;
+  border-left: 1px solid var(--strong-line);
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: var(--tracking-title);
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand-links {
+  display: flex;
+  gap: 1.45rem;
+  align-items: center;
+  margin-left: auto;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.brand-link {
+  padding: 0.25rem 0;
+  color: inherit;
+  /* The line grows from the left under the pointer, as in the portfolio's menu. */
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat;
+  text-decoration: none;
+  transition: background-size var(--duration-enter) var(--ease-standard);
+}
+.brand-link:is(:hover, :focus-visible) {
+  background-size: 100% 2px;
+}
+.brand-resume {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--strong-line);
+  border-radius: var(--radius-control);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    color var(--duration-quick) var(--ease-standard),
+    background var(--duration-quick) var(--ease-standard);
+}
+.brand-resume:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* The dark band that carries the page's title. */
+.brand-band {
+  padding: clamp(1.75rem, 3.6vw, 3rem) 0 clamp(1.75rem, 3.4vw, 2.75rem);
+}
+.brand-band h1 {
+  max-width: 20em;
+  margin: 0;
+  font-size: var(--step-4);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.06;
+}
+.brand-band p {
+  max-width: 46rem;
+  margin: 1rem 0 0;
+  font-size: var(--step-1);
+  line-height: 1.55;
+}
+
+/* Under the pointer or the focus a button fills from the left; pressed, it gives a little. */
+.brand-button {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.6rem 1.1rem;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  font-size: var(--step-0);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color var(--duration-quick) var(--ease-standard),
+    border-color var(--duration-quick) var(--ease-standard),
+    transform var(--duration-instant) var(--ease-standard);
+}
+.brand-button::before {
+  position: absolute;
+  z-index: -1;
+  inset: -2px;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  background: var(--accent);
+  transition: transform var(--duration-enter) var(--ease-standard);
+  content: "";
+}
+.brand-button.primary {
+  border-color: var(--action);
+  color: var(--on-action);
+  background: var(--action);
+}
+.brand-button:not(:disabled):is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.brand-button:not(:disabled):is(:hover, :focus-visible)::before {
+  transform: none;
+}
+.brand-button:not(:disabled):active {
+  transform: translateY(2px);
+}
+.brand-button:disabled {
+  cursor: default;
+  border-style: dashed;
+  color: var(--muted);
+  background: transparent;
+}
+
+.brand-footer {
+  margin-top: clamp(3rem, 6vw, 5rem);
+  padding: clamp(1.75rem, 3.6vw, 2.75rem) 0;
+}
+.brand-footer .brand-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand-footer strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: var(--step-2);
+  font-weight: 600;
+  letter-spacing: var(--tracking-title);
+}
+.brand-footer p {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+}
+.brand-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.45rem;
+  align-items: center;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .brand-container {
+    width: min(100% - 36px, 1240px);
+  }
+  .brand-bar .brand-container {
+    gap: 0.6rem;
+    min-height: 56px;
+  }
+  .brand-author {
+    font-size: var(--step--1);
+  }
+  .brand-mark,
+  .brand-links .brand-link {
+    display: none;
+  }
+  .brand-product {
+    padding-left: 0.6rem;
+    font-size: 1.05rem;
+  }
+}
+/* Too narrow for the name and the project: the monogram stands for the name, still read aloud. */
+@media (max-width: 380px) {
+  .brand-mark {
+    display: grid;
+  }
+  .brand-author-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

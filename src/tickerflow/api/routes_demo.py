@@ -10,6 +10,17 @@ from tickerflow.services.case_service import CaseRun, DemoRunRequest, case_catal
 from tickerflow.services.demo_service import DemoService
 
 _STATIC = Path(__file__).with_name("static")
+# What the page may load. brand.css and the fonts are copied from the portfolio's brand kit.
+_ASSETS = {
+    "brand.css": "text/css",
+    "demo.css": "text/css",
+    "demo.js": "text/javascript",
+    "favicon.svg": "image/svg+xml",
+    "franklin-figures.woff2": "font/woff2",
+    "libre-franklin.woff2": "font/woff2",
+    "newsreader-display.woff2": "font/woff2",
+    "preview.png": "image/png",
+}
 
 
 def build_demo_router(demo_service: DemoService) -> APIRouter:
@@ -17,9 +28,9 @@ def build_demo_router(demo_service: DemoService) -> APIRouter:
 
     @router.get("/demo-assets/{name}", include_in_schema=False)
     def asset(name: str) -> FileResponse:
-        if name not in {"demo.css", "demo.js", "preview.png", "favicon.svg"}:
+        if name not in _ASSETS:
             raise HTTPException(status_code=404, detail="Asset not found")
-        return FileResponse(_STATIC / name)
+        return FileResponse(_STATIC / name, media_type=_ASSETS[name])
 
     @router.get("/demo/cases")
     def cases() -> list[dict[str, object]]:
