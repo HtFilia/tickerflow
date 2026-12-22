@@ -167,6 +167,8 @@ Caddy; `/health` checks readiness and the existing root redirects to `/demo`.
 Set `TICKERFLOW_DATA_DIR` to writable state outside the release (the VPS
 manifest uses `/var/lib/homelab/tickerflow/data`). Demo input remains synthetic.
 The demo is published at <https://tickerflow.lucaslebihan.dev/demo>.
+Every push to `main` deploys it once CI passes: the `deploy` job connects with a key
+that can only start this deployment, and "Run workflow" on the CI page deploys again.
 
 ## Market-data investigation demo
 

@@ -5,6 +5,10 @@ on:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   quality:
@@ -37,3 +41,50 @@ jobs:
 
       - name: Test
         run: uv run pytest
+
+  deploy:
+    name: Deploy to production
+    needs: quality
+    # Pull requests never deploy, and the environment gives its secrets to main only.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    environment:
+      name: production
+      url: https://tickerflow.lucaslebihan.dev/demo
+    concurrency:
+      group: production
+      cancel-in-progress: false
+
+    steps:
+      # The key can do one thing: the server ignores what the client asks, fetches main, runs the
+      # checks again, switches to the new release and goes back if its health check fails.
+      - name: Ask the server to deploy main
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          directory="$(mktemp -d)"
+          trap 'rm -rf "$directory"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$directory/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$directory/known_hosts"
+          # These logs are public: server paths are cut down to their last part.
+          ssh -T -i "$directory/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=20 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$directory/known_hosts" \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=8 \
+            "$DEPLOY_USER@$DEPLOY_HOST" 2>&1 < /dev/null \
+            | sed -uE 's#/(srv|var|etc|run|usr|opt|home)/([^[:space:]:]*/)?#…/#g'
+
+      - name: Check the public demo
+        run: |
+          for path in health demo; do
+            curl --fail --silent --show-error --output /dev/null \
+              --retry 5 --retry-delay 3 --retry-all-errors --max-time 20 \
+              "https://tickerflow.lucaslebihan.dev/$path"
+          done
