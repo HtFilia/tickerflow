@@ -193,3 +193,7 @@ Set `DEMO_BUILD_REVISION` to the actual build SHA or accept the honest `unknown`
 Run browser checks with `node tests/browser/demo.cjs`, Playwright available and
 `TICKERFLOW_DEMO_URL` pointing at a local server. Hand-checked case expectations
 live in `tests/fixtures/demo_expected.json`.
+
+## License
+
+Released under the [MIT License](LICENSE).
